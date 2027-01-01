@@ -1,0 +1,21 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  psp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          mkdir -p iso/PSP_GAME/SYSDIR
+          docker run --rm -v "$PWD:/build" -w /build pspdev/pspdev:latest sh -c 'make && cp mundo_perdido.prx iso/PSP_GAME/SYSDIR/EBOOT.BIN && mksfoex -s DISC_ID=MPRD00001 -s CATEGORY=UG -s DISC_VERSION=1.00 -s PSP_SYSTEM_VER=6.60 -d BOOTABLE=1 "Mundo Perdido" iso/PSP_GAME/PARAM.SFO'
+      - name: Criar ISO
+        run: |
+          sudo apt-get update && sudo apt-get install -y genisoimage
+          printf 'MPRD-00001|0000000000000001|0001|G' > UMD_DATA.BIN
+          cp UMD_DATA.BIN iso/ 2>/dev/null || sudo cp UMD_DATA.BIN iso/
+          genisoimage -iso-level 4 -o mundo_perdido.iso iso
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MundoPerdido
+          path: mundo_perdido.iso
